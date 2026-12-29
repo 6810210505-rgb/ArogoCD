@@ -1,0 +1,23 @@
+name: Deploy
+on:
+  workflow_run:
+    workflows: ["CI Pipeline"]
+    types: [completed]
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    steps:
+      - uses: actions/checkout@v3
+      - name: Update Kubernetes Manifests
+        run: |
+          sed -i "s|myapp:latest|myapp:${{ github.sha }}|g" k8s/deployment.yaml
+      - name: Commit Changes
+        run: |
+          git config user.name "GitHub Actions"
+          git config user.email "actions@github.com"
+          git add k8s/deployment.yaml
+          git commit -m "Update image tag to ${{ github.sha }}"
+          git push
